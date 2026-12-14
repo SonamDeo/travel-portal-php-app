@@ -1,6 +1,51 @@
 <?php
 require '/var/www/private/db_config.php';
 
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    $name = trim($_POST["name"] ?? "");
+    $email = trim($_POST["email"] ?? "");
+    $destination = trim($_POST["destination"] ?? "");
+
+    if (
+        $name !== "" &&
+        filter_var($email, FILTER_VALIDATE_EMAIL) &&
+        $destination !== ""
+    ) {
+        $stmt = $conn->prepare(
+            "INSERT INTO visitors (name, email, destination)
+             VALUES (?, ?, ?)"
+        );
+
+        $stmt->bind_param("sss", $name, $email, $destination);
+
+        if ($stmt->execute()) {
+            $stmt->close();
+            $conn->close();
+
+            header("Location: index.php?status=success", true, 303);
+            exit;
+        }
+
+        $stmt->close();
+        $message = "Registration failed.";
+    } else {
+        $message = "Please enter valid details.";
+    }
+}
+
+if (isset($_GET["status"]) && $_GET["status"] === "success") {
+    $message = "Visitor registered successfully!";
+}
+
+$result = $conn->query(
+    "SELECT id, name, email, destination, created_at
+     FROM visitors ORDER BY id DESC"
+);
+?>
+<?php
+require '/var/www/private/db_config.php';
+
 $message = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
